@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Per-App VPN Bypass Profile Template
+  =====================================
+  Deploy this via your MDM server (Jamf, Mosyle, Kandji, Microsoft Intune, etc.)
+
+  How it works:
+  - This profile configures a VPN connection on the managed device.
+  - Only apps explicitly assigned this VPN profile (via their managed app config,
+    using the VPNUUID key) will route traffic through the VPN.
+  - Apps NOT assigned this profile use standard network routing, effectively
+    bypassing the VPN — useful for a debug browser you want to test off-VPN.
+
+  Required customisation before deployment:
+  - Replace VPN_SERVER_ADDRESS with your VPN server hostname/IP
+  - Replace VPN_USERNAME / VPN_PASSWORD (or use certificate auth)
+  - Replace the UUIDs with freshly generated ones (use `uuidgen` on macOS/Linux)
+  - Set the correct VPNType for your infrastructure (IKEv2 shown; also supports
+    L2TP, Cisco IPSec, or a VPN app via NEVPNManager with VPNType = VPN)
+-->
+<plist version="1.0">
+<dict>
+
+    <!-- Profile metadata -->
+    <key>PayloadDisplayName</key>
+    <string>Per-App VPN (Debug Bypass)</string>
+
+    <key>PayloadDescription</key>
+    <string>Configures per-app VPN so that designated debug apps bypass the VPN tunnel for network diagnostics.</string>
+
+    <key>PayloadIdentifier</key>
+    <string>com.yourcompany.vpn.peapp.debug</string>
+
+    <key>PayloadOrganization</key>
+    <string>Your Organization</string>
+
+    <key>PayloadType</key>
+    <string>Configuration</string>
+
+    <key>PayloadVersion</key>
+    <integer>1</integer>
+
+    <!-- Generate a unique UUID: run `uuidgen` in terminal -->
+    <key>PayloadUUID</key>
+    <string>AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE</string>
+
+    <key>PayloadContent</key>
+    <array>
+        <dict>
+            <key>PayloadType</key>
+            <string>com.apple.vpn.managed</string>
+
+            <key>PayloadVersion</key>
+            <integer>1</integer>
+
+            <key>PayloadIdentifier</key>
+            <string>com.yourcompany.vpn.peapp.debug.vpnconfig</string>
+
+            <!-- This UUID is referenced by apps to opt-in to this VPN -->
+            <!-- Generate with `uuidgen` -->
+            <key>PayloadUUID</key>
+            <string>11111111-2222-3333-4444-555555555555</string>
+
+            <key>UserDefinedName</key>
+            <string>Corporate VPN (Per-App)</string>
+
+            <!-- Set to true to enable per-app VPN mode -->
+            <key>PerApp</key>
+            <true/>
+
+            <!--
+                VPNType options: IKEv2, L2TP, IPSec, VPN (for custom NEVPNManager apps)
+            -->
+            <key>VPNType</key>
+            <string>IKEv2</string>
+
+            <key>IKEv2</key>
+            <dict>
+                <!-- Replace with your VPN server -->
+                <key>RemoteAddress</key>
+                <string>VPN_SERVER_ADDRESS</string>
+
+                <key>RemoteIdentifier</key>
+                <string>VPN_SERVER_ADDRESS</string>
+
+                <key>LocalIdentifier</key>
+                <string></string>
+
+                <!-- Authentication: None | Certificate | SharedSecret -->
+                <key>AuthenticationMethod</key>
+                <string>None</string>
+
+                <!-- For username/password auth, set AuthenticationMethod to None
+                     and provide EAP config below -->
+                <key>ExtendedAuthEnabled</key>
+                <integer>1</integer>
+
+                <key>AuthName</key>
+                <string>VPN_USERNAME</string>
+
+                <key>AuthPassword</key>
+                <string>VPN_PASSWORD</string>
+
+                <!-- Dead peer detection: None | Low | Medium | High -->
+                <key>DeadPeerDetectionRate</key>
+                <string>Medium</string>
+
+                <!-- Disable to allow split tunneling at the server level -->
+                <key>DisableMOBIKE</key>
+                <integer>0</integer>
+
+                <key>DisableRedirect</key>
+                <integer>0</integer>
+
+                <key>EnablePFS</key>
+                <integer>1</integer>
+
+                <key>UseConfigurationAttributeInternalIPSubnet</key>
+                <integer>0</integer>
+            </dict>
+
+            <!-- Optional: disconnect VPN when device is idle -->
+            <key>OnDemandEnabled</key>
+            <integer>0</integer>
+        </dict>
+    </array>
+
+</dict>
+</plist>
+<!--
+  =============================================================
+  HOW TO ASSIGN AN APP TO USE (OR BYPASS) THIS VPN
+  =============================================================
+
+  To make an app USE this VPN:
+  ----------------------------
+  In your MDM, create a Managed App Configuration for the target app
+  and include the key "VPNUUID" with the PayloadUUID of the VPN payload above
+  (11111111-2222-3333-4444-555555555555).
+
+  Example Managed App Config (Jamf/Mosyle format):
+    Key:   VPNUUID
+    Value: 11111111-2222-3333-4444-555555555555
+
+  Apps WITHOUT this key will NOT use the VPN — they route directly.
+  This means your debug browser app (without VPNUUID) bypasses the VPN.
+
+  To make ALL apps use the VPN EXCEPT specific ones:
+  ---------------------------------------------------
+  1. Set PerApp = false (device-wide VPN)
+  2. Use split tunneling on your VPN server to exclude specific subnets/domains
+  3. Or configure a NEVPNManager-based VPN app that supports app exclusion lists
+
+  Reference: https://developer.apple.com/documentation/devicemanagement/vpn
+  =============================================================
+-->
